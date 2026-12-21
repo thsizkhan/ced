@@ -58,10 +58,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* TikTok + Meta pixels and Beacon link wiring. Source: lib/tracking-script.mjs (guarded by test/tracking.test.mjs).
             Loaded after hydration because the pixel snippets insert <script> tags into the document. */}
         <Script id="tq-tracking" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: TRACKING_SCRIPT }} />
-        <noscript>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img height="1" width="1" style={{ display: 'none' }} alt="" src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`} />
-        </noscript>
+        {/* Raw HTML so React doesn't emit an image preload (which would fire the pixel for JS visitors too). */}
+        <noscript
+          dangerouslySetInnerHTML={{
+            __html: `<img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1"/>`,
+          }}
+        />
         <PageViewTracker />
         <Header />
         <main>{children}</main>
