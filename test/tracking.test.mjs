@@ -1,12 +1,13 @@
 // TrueQuote Homes tracking tests (dependency-free).
-// Executes the page's real inline <script> logic in a Node vm sandbox with a
-// minimal window/document mock, then asserts on the Beacon click URL it builds.
+// Executes the real inline tracking script (lib/tracking-script.mjs, injected into
+// <head> by app/layout.tsx) in a Node vm sandbox with a minimal window/document
+// mock, then asserts on the Beacon click URL it builds.
 //
-// Run:  node --test test/tracking.test.mjs
+// Run:  npm test
 //
 // These tests protect native service-link navigation and the tracking wiring:
 //  - Service clicks keep native anchor navigation; analytics failures cannot block it.
-//  - TikTok base pixel, PageView, and service-tile ClickButton; no browser Lead.
+//  - TikTok base pixel, PageView, and service-link ClickButton; no browser Lead.
 //  - ttclid (URL) and ttp (_ttp cookie) forwarded to Beacon when present, never fabricated.
 //  - Existing Meta (fbclid/_fbp/fbc) + UTM + sub2 routing through Beacon preserved.
 
@@ -16,24 +17,20 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
+import { TRACKING_SCRIPT, staticBeaconHref } from '../lib/tracking-script.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const HTML = readFileSync(join(ROOT, 'index.html'), 'utf8');
+const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+const HTML = TRACKING_SCRIPT;
+const LAYOUT = read('app/layout.tsx');
+const BEACON_LINK = read('components/BeaconLink.tsx');
+const HOME = read('app/page.tsx');
 const PIXEL_ID = 'DAIN273C77UES975010G';
 const BEACON_HOST = 'track.beaconaffiliates.com';
 const BEACON_PATH = '/c/-zjrXgp2CbtSmgtz';
 const SERVICES = ['roofing', 'windows', 'bathroom', 'other'];
 
-// Extract inline <script> blocks (those without a src attribute) in document order.
-function inlineScripts(html) {
-  const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
-  const out = [];
-  let m;
-  while ((m = re.exec(html)) !== null) out.push(m[1]);
-  return out;
-}
-const SCRIPT_SOURCE = inlineScripts(HTML).join('\n;\n');
-
+const SCRIPT_SOURCE = TRACKING_SCRIPT;
 // Build a fresh browser-like sandbox, run the page scripts, and return the global
 // (so tests can call the page's own tqBeaconUrl()).
 function makeEnv({ search = '', cookies = [], readyState = 'complete', links = [] } = {}) {
@@ -53,7 +50,7 @@ function makeEnv({ search = '', cookies = [], readyState = 'complete', links = [
     },
     createElement: () => ({ set src(_v) {}, get src() { return ''; } }),
     getElementsByTagName: () => [{ parentNode: { insertBefore() {} } }],
-    querySelectorAll: (selector) => selector === '.tile[data-service]' ? links : [],
+    querySelectorAll: (selector) => selector === 'a[data-service]' ? links : [],
     addEventListener: (name, handler) => { listeners[name] = handler; },
     readyState,
   };
@@ -88,13 +85,7 @@ function makeEnv({ search = '', cookies = [], readyState = 'complete', links = [
 const paramsOf = (url) => new URL(url).searchParams;
 
 function staticServiceLinks() {
-  const links = new Map();
-  const re = /<a class="tile" data-service="([^"]+)" href="([^"]+)"/g;
-  let match;
-  while ((match = re.exec(HTML)) !== null) {
-    links.set(match[1], match[2].replaceAll('&amp;', '&'));
-  }
-  return links;
+  return new Map(SERVICES.map((service) => [service, staticBeaconHref(service)]));
 }
 
 function tqGoSource() {
@@ -171,8 +162,9 @@ test('9. no direct ADG routing is introduced', () => {
 });
 
 test('10. existing service links continue through Beacon', () => {
-  const staticHrefs = [...HTML.matchAll(/href="(https:\/\/track\.beaconaffiliates\.com[^"]*)"/g)];
-  assert.ok(staticHrefs.length >= SERVICES.length, 'static tile hrefs point at Beacon');
+  for (const svc of SERVICES) {
+    assert.equal(new URL(staticBeaconHref(svc)).hostname, BEACON_HOST, 'static link hrefs point at Beacon');
+  }
   const env = makeEnv({});
   for (const svc of SERVICES) {
     const u = new URL(env.tqBeaconUrl(svc));
@@ -193,7 +185,7 @@ test('11. every service click uses native navigation with a valid Beacon href', 
 
   for (const service of SERVICES) {
     const link = { href: staticServiceLinks().get(service) };
-    assert.ok(HTML.includes(`onclick="return tqGo(event,this,'${service}')"`), `${service} tile calls tqGo once`);
+    assert.ok(HOME.includes(`service: '${service}'`), `${service} tile is on the homepage`);
     let prevented = false;
     const result = env.tqGo({ preventDefault() { prevented = true; } }, link, service);
     const url = new URL(link.href);
@@ -307,5 +299,25 @@ test('17. missing or throwing TikTok tracking cannot block native navigation', (
     assert.equal(new URL(link.href).searchParams.get('ttclid'), 'TT123');
     assert.deepEqual(env.__activity.timers, []);
     assert.deepEqual(env.__activity.assigned, []);
+  }
+});
+
+test('18. layout injects the tracking script and BeaconLink wires every click through tqGo', () => {
+  assert.match(LAYOUT, /TRACKING_SCRIPT/);
+  assert.match(LAYOUT, /dangerouslySetInnerHTML=\{\{ __html: TRACKING_SCRIPT \}\}/);
+  assert.match(BEACON_LINK, /data-service=\{service\}/);
+  assert.match(BEACON_LINK, /href=\{staticBeaconHref\(service\)\}/);
+  assert.match(BEACON_LINK, /tqGo\?\.\(event, event\.currentTarget, service\)/);
+  assert.doesNotMatch(BEACON_LINK, /preventDefault/);
+});
+
+test('19. tqPrepareLinks upgrades every a[data-service] link once the DOM is ready', () => {
+  const links = [{ dataset: { service: 'roofing' }, href: '' }, { dataset: { service: 'bathroom' }, href: '' }];
+  makeEnv({ search: '?utm_source=google', links });
+  for (const link of links) {
+    const u = new URL(link.href);
+    assert.equal(u.hostname, BEACON_HOST);
+    assert.equal(u.searchParams.get('sub1'), 'google');
+    assert.equal(u.searchParams.get('sub2'), link.dataset.service);
   }
 });

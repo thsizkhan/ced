@@ -1,4 +1,9 @@
-﻿ced.zip
+ced.zip
 node_modules
 .env
+.env*.local
 .DS_Store
+.next
+out
+*.tsbuildinfo
+.vercel
