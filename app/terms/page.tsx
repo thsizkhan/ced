@@ -9,17 +9,17 @@ export const metadata: Metadata = {
 
 export default function Terms() {
   return (
-    <section className="page-hero">
+    <section className="site page-hero">
       <div className="narrow legal">
         <h1>Terms of Service</h1>
         <p className="muted">Last updated: December 2026</p>
         <p>By using truequotehomes.com, you agree to these terms.</p>
 
         <h2>What this site is</h2>
-        <p>TrueQuote Homes is an independent comparison service. We publish home improvement cost information and help homeowners request quotes from third-party home service marketplaces and providers. We are not a contractor and do not perform, supervise or guarantee any home services.</p>
+        <p>TrueQuote Homes is an independent comparison service. We publish home improvement information, send free project reports and help homeowners request quotes from third-party home service marketplaces and providers. We are not a contractor and do not perform, supervise or guarantee any home services.</p>
 
-        <h2>Cost estimates</h2>
-        <p>Calculator results and cost ranges are general estimates for planning only. They are not quotes, bids or offers, and actual prices depend on your home, materials, local conditions and the contractor you choose.</p>
+        <h2>Project reports</h2>
+        <p>Reports from the Home Improvement Finder are general guidance for planning. They are prepared with the help of AI from the answers you give, without seeing your home, and they can contain mistakes. They are not quotes, inspections or professional advice. Have a qualified professional assess your home before you decide, and contact emergency services for any immediate safety hazard.</p>
 
         <h2>Compensation disclosure</h2>
         <p>We may receive compensation from partners when you click links on this site or request quotes through them. This site is a marketing platform, not an endorsement of any specific provider.</p>

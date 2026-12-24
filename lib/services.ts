@@ -1,11 +1,14 @@
-// Service hubs. One entry per service: hub page copy, FAQ, and the Beacon sub2 value.
+// Service landing pages. One entry per page. No prices here: a figure is only
+// published once it has a recorded source.
+import type { FinderServiceSlug } from './finder/services';
 
 export type ServiceSlug = 'roofing' | 'bathroom-remodeling' | 'window-replacement';
-
 export type Faq = { q: string; a: string };
 
 export type Service = {
   slug: ServiceSlug;
+  /** Service preselected when this page opens the Finder. */
+  finder: FinderServiceSlug;
   /** sub2 value sent to Beacon. Must stay roofing | bathroom | windows. */
   beacon: 'roofing' | 'bathroom' | 'windows';
   name: string;
@@ -15,249 +18,117 @@ export type Service = {
   metaDescription: string;
   h1: string;
   intro: string;
-  /** National typical installed range, used in copy and schema. */
-  nationalLow: number;
-  nationalHigh: number;
-  nationalNote: string;
   costDrivers: { title: string; body: string }[];
   checklist: string[];
   signs: string[];
   faqs: Faq[];
-  calculatorTitle: string;
-  calculatorDescription: string;
 };
 
 export const SERVICES: Record<ServiceSlug, Service> = {
   roofing: {
     slug: 'roofing',
+    finder: 'roofing',
     beacon: 'roofing',
-    name: 'Roof Replacement',
+    name: 'Roof Repair and Replacement',
     shortName: 'Roofing',
-    noun: 'roof',
-    metaTitle: 'Roof Replacement Cost (2026): Prices, Calculator & Free Quotes',
+    noun: 'roofing',
+    metaTitle: 'Roof Repair or Replacement: What Drives the Cost',
     metaDescription:
-      'What a new roof costs in 2026 by material and home size, what drives the price, and a free calculator. Compare quotes from local roofers before you sign.',
-    h1: 'Roof Replacement Cost and Free Quotes',
+      'What changes the cost of a roof repair or replacement, how to tell which one you need, and what to ask roofers before you sign. Get a free project report.',
+    h1: 'Plan your roof repair or replacement',
     intro:
-      'Most homeowners pay between $10,000 and $25,000 to replace an architectural asphalt shingle roof, and much more for metal or tile. The price depends on roof size, pitch, material and how many old layers have to come off. Use the calculator for a quick range, then compare written quotes from local roofers.',
-    nationalLow: 10000,
-    nationalHigh: 25000,
-    nationalNote: 'Typical installed price for an architectural shingle roof on a 1,800 to 2,500 sq ft home.',
+      'What you pay for a roof depends mostly on its size and slope, the material, and what the crew finds under the old shingles. Know those before you compare quotes, and it is much easier to spot a missing item or an inflated price.',
     costDrivers: [
-      {
-        title: 'Roof size in “squares”',
-        body: 'Roofers price by the square (100 sq ft of roof surface). A 2,000 sq ft one-story home usually has 22 to 28 squares once pitch and overhangs are counted.',
-      },
-      {
-        title: 'Material',
-        body: 'Architectural asphalt shingles are the most common choice. Standing-seam metal costs about twice as much but can last 40 to 70 years. Concrete and clay tile need a stronger deck and cost the most.',
-      },
-      {
-        title: 'Pitch and access',
-        body: 'Steep roofs (steeper than 8/12) need extra safety gear and slow the crew down, adding 15% to 30%. Two- and three-story homes add a little more.',
-      },
-      {
-        title: 'Tear-off and decking',
-        body: 'Removing each layer of old shingles adds roughly $1 to $2 per sq ft. Rotted plywood decking is replaced at about $70 to $120 per sheet, and you usually only find out after tear-off.',
-      },
-      {
-        title: 'Permits and code upgrades',
-        body: 'Most cities require a re-roofing permit ($150 to $1,000). Coastal and hail-prone areas may require impact-rated shingles, ice-and-water shield or extra fasteners.',
-      },
+      { title: 'Roof size in “squares”', body: 'Roofers price by the square, which is 100 square feet of roof surface. Slope and overhangs make the roof larger than the floor area of the house.' },
+      { title: 'Material', body: 'Architectural asphalt shingles usually cost less up front than standing-seam metal, slate or tile. Heavy materials such as slate and tile may also need a stronger roof structure.' },
+      { title: 'Slope and access', body: 'Steep or tall roofs need more safety equipment and take longer, which adds labor.' },
+      { title: 'Tear-off and decking', body: 'Each old layer has to be removed and hauled away. Rotted decking is often found only after tear-off, so agree on a price per sheet in advance.' },
+      { title: 'Permits and code', body: 'Many places require a permit. Coastal, snowy and hail-prone areas can have extra rules for fasteners, underlayment or shingles.' },
     ],
     checklist: [
-      'Get at least three written quotes that list the same material, underlayment and number of tear-off layers.',
-      'Ask how decking replacement is priced (per sheet) so a surprise does not double the bill.',
-      'Confirm the roofer is licensed (where your state requires it) and carries liability and workers’ comp insurance.',
-      'Ask for both the manufacturer warranty and the roofer’s workmanship warranty in writing.',
-      'If storm damage is involved, call your insurer before you sign anything.',
+      'Ask for written quotes that list the same material, underlayment and tear-off.',
+      'Ask how replacement decking is priced, so a surprise does not double the bill.',
+      'Confirm liability and workers’ compensation insurance, and a license where your state requires one.',
+      'Get the manufacturer warranty and the workmanship warranty in writing.',
+      'If a storm caused the damage, take photos and talk to your insurer before you sign anything.',
     ],
-    signs: [
-      'Shingles are curling, cracking or missing',
-      'Granules collecting in gutters',
-      'Daylight or stains in the attic',
-      'The roof is 20+ years old (asphalt)',
-      'Recent hail or wind damage',
-    ],
+    signs: ['Shingles are curling, cracked or missing', 'Granules are collecting in the gutters', 'There are stains or daylight in the attic', 'Leaks return after repairs', 'There was recent hail or wind damage'],
     faqs: [
-      {
-        q: 'How much does a new roof cost in 2026?',
-        a: 'For an average home, an architectural asphalt shingle roof usually costs $10,000 to $25,000 installed. Metal roofs typically run $20,000 to $45,000 and tile roofs $25,000 to $60,000 or more. Your price depends on roof size, pitch, material, tear-off and local labor rates.',
-      },
-      {
-        q: 'How long does a roof replacement take?',
-        a: 'Most asphalt shingle roofs are replaced in one to three days. Metal and tile roofs, and homes with extensive decking repairs, can take a week or more.',
-      },
-      {
-        q: 'Will homeowners insurance pay for a new roof?',
-        a: 'Insurance usually covers sudden damage such as hail or wind, minus your deductible. It does not cover wear and tear on an old roof. Many policies pay only depreciated value on older roofs, so check your policy before filing a claim.',
-      },
-      {
-        q: 'Can I put new shingles over the old ones?',
-        a: 'Many codes allow one overlay layer, which saves on tear-off. But it adds weight, hides deck damage, can shorten the life of the new shingles and may affect the warranty. Most roofers recommend a full tear-off.',
-      },
-      {
-        q: 'Why do roofing quotes vary so much?',
-        a: 'Roofers price overhead, crew size, materials and warranty differently, and some leave out items like decking, drip edge or permits. Comparing three quotes for the same scope is the easiest way to spot an overpriced bid.',
-      },
+      { q: 'Should I repair or replace my roof?', a: 'A repair often makes sense when the damage is limited to one area and the rest of the roof is sound. Widespread wear, repeated leaks or damaged decking point toward replacement. Ask for an inspection with photos before you decide.' },
+      { q: 'Will homeowners insurance pay for a new roof?', a: 'Policies commonly cover sudden damage such as wind or hail, minus the deductible, and commonly exclude wear and age. Some pay only the depreciated value of an older roof. Check your own policy before you file a claim.' },
+      { q: 'Can new shingles go over the old ones?', a: 'Some local codes allow one extra layer. It saves the tear-off, but it adds weight, hides any deck damage and can affect the warranty.' },
+      { q: 'Why do roofing quotes vary so much?', a: 'Roofers price labor, overhead and warranties differently, and some leave out items such as decking, flashing or permits. Comparing quotes for the same written scope makes the differences visible.' },
     ],
-    calculatorTitle: 'Roof Replacement Cost Calculator',
-    calculatorDescription:
-      'Estimate what a new roof costs based on your home size, stories, roof pitch, material and tear-off. Get a quick price range, then unlock a line-by-line breakdown.',
   },
   'bathroom-remodeling': {
     slug: 'bathroom-remodeling',
+    finder: 'bathroom',
     beacon: 'bathroom',
     name: 'Bathroom Remodeling',
     shortName: 'Bathroom',
-    noun: 'bathroom remodel',
-    metaTitle: 'Bathroom Remodel Cost (2026): Prices, Calculator & Free Quotes',
+    noun: 'bathroom remodeling',
+    metaTitle: 'Bathroom Remodeling: What Drives the Cost and Where to Save',
     metaDescription:
-      'What a bathroom remodel costs in 2026 for a half bath, a full bath or a primary suite, plus a free cost calculator. Compare quotes from local remodelers.',
-    h1: 'Bathroom Remodel Cost and Free Quotes',
+      'What changes the cost of a bathroom remodel, which choices save money, and what to ask remodelers before you sign. Get a free personalized project report.',
+    h1: 'Plan your bathroom remodel',
     intro:
-      'A typical full-bathroom remodel costs $12,000 to $30,000. A cosmetic refresh of a small bath can come in under $10,000, while a large primary bath with custom tile and moved plumbing can pass $60,000. Use the calculator for a quick range, then compare quotes from local remodelers.',
-    nationalLow: 12000,
-    nationalHigh: 30000,
-    nationalNote: 'Typical price for a mid-range remodel of a 40 to 60 sq ft full bathroom.',
+      'Layout is the first big cost decision in a bathroom. Keeping the toilet, shower and sink where they are avoids moving plumbing. After that, tile, fixtures and hidden water damage make the most difference.',
     costDrivers: [
-      {
-        title: 'Size of the room',
-        body: 'A half bath is 20 to 30 sq ft, a standard full bath 40 to 60 sq ft and a primary bath 100 sq ft or more. Cost grows with tile area and fixture count.',
-      },
-      {
-        title: 'Scope: refresh, mid-range or upscale',
-        body: 'A refresh swaps the vanity, toilet, lighting and paint. A mid-range remodel adds a new tub or tiled shower and flooring. Upscale means custom tile, frameless glass, heated floors and premium fixtures.',
-      },
-      {
-        title: 'Moving plumbing',
-        body: 'Keeping the toilet, shower and sink where they are is the biggest money saver. Moving a drain can add $2,000 to $8,000, especially on a slab foundation.',
-      },
-      {
-        title: 'Tub-to-shower conversion',
-        body: 'Replacing a tub with a walk-in shower usually adds $3,000 to $9,000 depending on tile, glass and whether the drain moves.',
-      },
-      {
-        title: 'Hidden damage and permits',
-        body: 'Water-damaged subfloor or framing is common in older baths. Electrical and plumbing work usually needs a permit.',
-      },
+      { title: 'Size of the room', body: 'Cost grows with tile area and the number of fixtures, though small bathrooms still need the same trades.' },
+      { title: 'Scope', body: 'Replacing a vanity, toilet and lighting is a much smaller job than taking the room back to the studs.' },
+      { title: 'Moving plumbing', body: 'Moving a drain means opening the floor, and on a concrete slab it means cutting into the slab.' },
+      { title: 'Tub-to-shower conversions', body: 'The price depends on the shower type, the glass, the tile and whether the drain has to move.' },
+      { title: 'Hidden damage and permits', body: 'Water damage under old tile or flooring is a common surprise. Plumbing and electrical work often needs a permit.' },
     ],
     checklist: [
-      'Decide your must-haves first: layout, shower or tub, vanity size, storage.',
-      'Ask each remodeler for an itemized quote with allowances for tile and fixtures.',
-      'Check how they handle surprises such as rotted subfloor, and the hourly or per-item rate for that work.',
-      'Confirm who pulls the permits and who handles the plumbing and electrical inspections.',
-      'Get a written schedule. Most full remodels take 3 to 6 weeks.',
+      'List your must-haves first: layout, shower or tub, vanity size and storage.',
+      'Ask for an itemized quote that shows the allowances for tile and fixtures.',
+      'Ask how surprises such as a rotted subfloor are priced.',
+      'Confirm who pulls the permits and arranges inspections.',
+      'Get the schedule and payment stages in writing.',
     ],
-    signs: [
-      'Cracked or loose tile, failing grout',
-      'Soft floor near the tub or toilet',
-      'Mold that keeps coming back',
-      'You need a step-in shower for safety',
-      'Dated layout or not enough storage',
-    ],
+    signs: ['Tile is cracked or loose, or grout keeps failing', 'The floor feels soft near the tub or toilet', 'Mold keeps coming back', 'You need a safer, step-in shower', 'The layout or storage no longer works'],
     faqs: [
-      {
-        q: 'How much does a bathroom remodel cost in 2026?',
-        a: 'A mid-range remodel of a standard full bath usually costs $12,000 to $30,000. Small cosmetic updates can cost $5,000 to $12,000, and upscale primary bathrooms often run $35,000 to $80,000 or more.',
-      },
-      {
-        q: 'What is the most expensive part of a bathroom remodel?',
-        a: 'Labor is usually the largest share, around 40% to 60% of the total. Among materials, tile showers, custom vanities and glass enclosures cost the most. Moving plumbing is the most expensive change to the layout.',
-      },
-      {
-        q: 'How long does a bathroom remodel take?',
-        a: 'A small refresh can be done in one to two weeks. A full gut remodel typically takes three to six weeks, longer if custom items are on back order.',
-      },
-      {
-        q: 'Is a walk-in shower conversion worth it?',
-        a: 'For many homeowners, yes, especially for safety and accessibility. Keep at least one bathtub in the home if you have young children or plan to sell to families.',
-      },
-      {
-        q: 'How can I lower the cost of my bathroom remodel?',
-        a: 'Keep the existing layout, choose ready-made vanities and porcelain tile, and limit tile to wet areas. Compare at least three quotes for the same scope.',
-      },
+      { q: 'How can I lower the cost of a bathroom remodel?', a: 'Keep the existing layout, choose a ready-made vanity, and limit tile to the areas that get wet. Then compare quotes for the same written scope.' },
+      { q: 'What usually costs the most in a bathroom remodel?', a: 'Labor is often the largest share because several trades work in a small space. Custom tile showers, glass and moved plumbing also add a lot.' },
+      { q: 'Should I keep a bathtub?', a: 'A walk-in shower is easier to use and often safer. Many homeowners keep at least one tub in the house for children or for a future sale.' },
+      { q: 'Do I need a permit?', a: 'Cosmetic changes often do not need one. New plumbing, wiring or walls often do. Your local building department can confirm it.' },
     ],
-    calculatorTitle: 'Bathroom Remodel Cost Calculator',
-    calculatorDescription:
-      'Estimate your bathroom remodel by size, finish level and upgrades like a walk-in shower or moved plumbing. Get a quick range, then unlock a line-by-line breakdown.',
   },
   'window-replacement': {
     slug: 'window-replacement',
+    finder: 'windows',
     beacon: 'windows',
     name: 'Window Replacement',
     shortName: 'Windows',
-    noun: 'window replacement',
-    metaTitle: 'Window Replacement Cost (2026): Price per Window, Calculator & Quotes',
+    noun: 'window',
+    metaTitle: 'Window Replacement: What Drives the Cost and Where to Save',
     metaDescription:
-      'What replacement windows cost per window in 2026 by material and style, what affects the price, and a free calculator. Compare quotes from local installers.',
-    h1: 'Window Replacement Cost and Free Quotes',
+      'What changes the cost of replacement windows, when a repair is enough, and what to ask installers before you sign. Get a free personalized project report.',
+    h1: 'Plan your window replacement',
     intro:
-      'Replacement windows usually cost $600 to $1,500 per window installed, so a 10-window project often lands between $6,000 and $13,000. Material, style, glass package and whether the whole frame is replaced all move the price. Use the calculator for a quick range, then compare quotes from local installers.',
-    nationalLow: 6000,
-    nationalHigh: 13000,
-    nationalNote: 'Typical installed price for 10 standard-size double-hung vinyl or fiberglass windows.',
+      'The cost of new windows depends on how many you need, the frame material, the glass, and whether the old frames can stay. If the frames are sound, an insert replacement usually costs less than a full-frame one.',
     costDrivers: [
-      {
-        title: 'Frame material',
-        body: 'Vinyl is the most affordable and low-maintenance. Fiberglass and composite cost more but are stronger and more stable. Wood looks best and costs the most to buy and maintain.',
-      },
-      {
-        title: 'Window style',
-        body: 'Double-hung and sliders are the least expensive. Casement and awning windows cost more because of their hardware. Bay and bow windows are priced as small projects of their own.',
-      },
-      {
-        title: 'Insert vs. full-frame',
-        body: 'An insert (pocket) replacement fits inside the existing frame and is cheapest. Full-frame replacement removes everything down to the studs and is needed when the frame is rotted. It adds roughly 25% to 40%.',
-      },
-      {
-        title: 'Glass package',
-        body: 'Double-pane low-E glass is standard. Triple-pane, impact-rated (hurricane) or laminated glass adds cost but can be required by code in coastal areas.',
-      },
-      {
-        title: 'Number of windows and access',
-        body: 'Larger orders usually get a lower per-window price. Second-story and oversized windows add labor.',
-      },
+      { title: 'Frame material', body: 'Vinyl usually costs the least and needs little care. Fiberglass, composite and wood generally cost more.' },
+      { title: 'Window style', body: 'Double-hung and sliding windows are usually simpler to buy and fit than casement, bay or bow windows.' },
+      { title: 'Insert or full-frame', body: 'An insert fits inside the existing frame. Full-frame replacement removes everything and is needed when the frame is rotted.' },
+      { title: 'Glass package', body: 'Triple-pane, laminated and impact-rated glass add cost. Some coastal areas require impact protection.' },
+      { title: 'Number of windows and access', body: 'Larger orders often lower the price per window. Upper floors and oversized openings add labor.' },
     ],
     checklist: [
-      'Compare quotes for the same material, style and glass package (look at the U-factor and SHGC ratings).',
-      'Ask whether the quote is for insert or full-frame installation, and why.',
-      'Check that the installer is certified by the window manufacturer, which can matter for the warranty.',
-      'Ask about lead-safe practices if your home was built before 1978.',
-      'Be wary of “buy one get one” prices built on an inflated list price. Compare the total installed cost.',
+      'Compare quotes for the same material, style and glass. Check the U-factor and solar heat gain ratings.',
+      'Ask whether each window is an insert or a full-frame installation, and why.',
+      'Ask whether broken glass, a sash or hardware can be repaired instead.',
+      'Ask about lead-safe work practices if your home was built before 1978.',
+      'Compare the total installed price, not the size of the discount.',
     ],
-    signs: [
-      'Drafts or cold spots near windows',
-      'Fog or condensation between panes',
-      'Windows that stick or will not lock',
-      'Soft or rotted frames',
-      'Rising heating and cooling bills',
-    ],
+    signs: ['You feel drafts near closed windows', 'There is fog between the panes', 'Windows stick or will not lock', 'Frames are soft or rotted', 'Outside noise has become a problem'],
     faqs: [
-      {
-        q: 'How much does it cost to replace a window in 2026?',
-        a: 'Most replacement windows cost $600 to $1,500 each installed. Vinyl double-hung windows sit at the lower end, while fiberglass, wood, large picture windows and impact-rated glass cost more. Bay and bow windows often cost $3,000 to $8,000 each.',
-      },
-      {
-        q: 'Is it cheaper to replace all windows at once?',
-        a: 'Usually, yes. Installers spread setup and travel costs over more windows, so the per-window price drops on larger orders. Many homeowners replace the worst side of the house first if budget is tight.',
-      },
-      {
-        q: 'Vinyl or fiberglass windows: which is better?',
-        a: 'Vinyl costs less and works well in most climates. Fiberglass costs roughly 20% to 40% more but expands less in heat, comes in darker colors and tends to last longer.',
-      },
-      {
-        q: 'How long does window replacement take?',
-        a: 'An experienced crew can install 8 to 15 insert windows in a day. Full-frame installs take longer. Custom windows often take 4 to 10 weeks to arrive after you order.',
-      },
-      {
-        q: 'Do new windows lower energy bills?',
-        a: 'Replacing old single-pane windows with ENERGY STAR rated windows can noticeably reduce heating and cooling costs, but the savings alone rarely pay back the full cost quickly. Comfort, noise and resale are part of the value.',
-      },
+      { q: 'Can I repair a window instead of replacing it?', a: 'Often, yes. Broken glass, worn hardware, a damaged sash and failed weatherstripping can sometimes be fixed on their own. Rot in the frame is a stronger reason to replace.' },
+      { q: 'Is it cheaper to replace all the windows at once?', a: 'The price per window is often lower on a larger order because setup and travel are shared. If the budget is tight, start with the windows in the worst condition.' },
+      { q: 'Is vinyl or fiberglass better?', a: 'Vinyl usually costs less and suits many homes. Fiberglass is stiffer and expands less with temperature, and it usually costs more.' },
+      { q: 'Will new windows pay for themselves in energy savings?', a: 'Replacing old single-pane windows can cut heating and cooling use, but energy savings alone may take many years to cover the cost. Comfort, noise and condition matter too.' },
     ],
-    calculatorTitle: 'Window Replacement Cost Calculator',
-    calculatorDescription:
-      'Estimate your window replacement cost by number of windows, material, style, glass and installation type. Get a quick range, then unlock a line-by-line breakdown.',
   },
 };
 

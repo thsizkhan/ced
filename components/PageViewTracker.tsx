@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { rememberLanding } from './finder/api';
 
 type PixelWindow = Window & {
   fbq?: (...args: unknown[]) => void;
@@ -16,6 +17,7 @@ export default function PageViewTracker() {
   useEffect(() => {
     if (first.current) {
       first.current = false;
+      rememberLanding();
       return;
     }
     const w = window as PixelWindow;

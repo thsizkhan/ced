@@ -9,13 +9,13 @@ import { TRACKING_SCRIPT, META_PIXEL_ID } from '@/lib/tracking-script.mjs';
 import { SITE_URL, SITE_NAME, CONTACT_EMAIL } from '@/lib/site';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-sans', display: 'swap' });
+const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 
-const TITLE = 'TrueQuote Homes: Home Improvement Costs & Free Local Quotes';
+const TITLE = 'TrueQuote Homes: Plan Your Home Project and Spend Wisely';
 const DESCRIPTION =
-  'Free cost calculators and honest price guides for roofing, bathroom remodeling and window replacement. Compare free quotes from local pros before you sign.';
+  'Get a free personalized home improvement report: what drives your cost, where you may be able to save, and what to ask before you pay a contractor.';
 
-export const viewport: Viewport = { themeColor: '#2d5a3d' };
+export const viewport: Viewport = { themeColor: '#215e48' };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               url: SITE_URL,
               logo: `${SITE_URL}/icon.svg`,
               email: CONTACT_EMAIL,
-              description: 'An independent home improvement cost guide and quote comparison service for US homeowners.',
+              description: 'An independent home improvement planning and quote comparison service for US homeowners.',
             },
             {
               '@context': 'https://schema.org',
