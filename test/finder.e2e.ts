@@ -67,7 +67,7 @@ const find = (key: string) => db.collection<{ _id: string; [k: string]: any }>('
 const sub = (email: string) => db.collection('subscribers').findOne({ email });
 
 async function complete(email: string, extra: object = {}, key = randomUUID() as string) {
-  assert.equal((await api({ key, action: 'email', answers, email, source: { from: 'standard-window-sizes', cta: 'mid' }, ...extra })).ok, true);
+  assert.equal((await api({ key, action: 'email', answers, email, marketing: true, source: { from: 'standard-window-sizes', cta: 'mid' }, ...extra })).ok, true);
   assert.equal((await api({ key, action: 'finish', zip: '73120', notes: 'budget $6,000 and a new back door. me@x.com 555-123-4567' })).ok, true);
   return key;
 }
@@ -97,7 +97,7 @@ test('full journey: saved at each step, one GPT call, one email, delivery record
   assert.equal(p.status, 'started');
   assert.deepEqual(p.source, { from: 'standard-window-sizes', cta: 'mid', campaign: { utm_source: 'google' } });
 
-  await complete('jo@example.com', { marketing: false }, key);
+  await complete('jo@example.com', {}, key);
   await until(async () => (await api({ key, action: 'status' })).status === 'sent');
   p = (await find(key))!;
   assert.equal(p.status, 'completed');
@@ -111,8 +111,10 @@ test('full journey: saved at each step, one GPT call, one email, delivery record
   assert.match(mails[0].subject, /Drafty windows \+ 1 more/);
 
   const s = (await sub('jo@example.com'))!;
-  assert.equal(s.marketing, 'none');
-  assert.deepEqual(s.consents.map((c: { type: string }) => c.type), ['report']);
+  assert.equal(s.marketing, 'subscribed');
+  assert.deepEqual(s.consents.map((c: { type: string }) => c.type), ['report', 'marketing']);
+  assert.equal(s.consents[1].text, 'Also send me home improvement tips and offers. Unsubscribe anytime.');
+  assert.ok(s.consents[1].at instanceof Date && Date.now() - s.consents[1].at.getTime() < 60_000);
 
   const body = JSON.stringify({ type: 'email.delivered', data: { email_id: 're_1' } });
   const ts = String(Math.floor(Date.now() / 1000));
@@ -139,9 +141,21 @@ test('leaving after the email keeps everything and is marked abandoned; coming b
   assert.equal(p.abandonedAt, undefined);
 });
 
-test('one subscriber, several projects; an unticked box does not undo an earlier yes', async () => {
-  const a = await complete('two@example.com', { marketing: true });
-  const b = await complete('Two@Example.com', { marketing: false });
+test('without the ticked box the server refuses the email and stores nothing', async () => {
+  for (const marketing of [undefined, false, 'true', 1]) {
+    const key = randomUUID();
+    const res = await api({ key, action: 'email', answers, email: 'nobox@example.com', marketing });
+    assert.equal(res.code, 400);
+    assert.match(res.error!, /Tick the box/);
+    assert.equal(await find(key), null);
+    assert.equal((await api({ key, action: 'finish', zip: '73120' })).ok, false);
+  }
+  assert.equal(await sub('nobox@example.com'), null);
+});
+
+test('one subscriber, several projects', async () => {
+  const a = await complete('two@example.com');
+  const b = await complete('Two@Example.com');
   assert.equal(await db.collection('subscribers').countDocuments({ email: 'two@example.com' }), 1);
   assert.ok((await find(a))!.subscriberId.equals((await find(b))!.subscriberId));
   assert.equal((await sub('two@example.com'))!.marketing, 'subscribed');
@@ -194,7 +208,7 @@ test('email service down: retried later with the same content and key, never cla
 
 test('a refused address fails, and correcting it sends the report and moves the consent', async () => {
   resend = 'badto';
-  const key = await complete('typo@example.con', { marketing: true });
+  const key = await complete('typo@example.con');
   await until(async () => (await api({ key, action: 'status' })).status === 'failed');
   resend = 'ok';
   assert.equal((await api({ key, action: 'correct', email: 'nope' })).ok, false);
@@ -209,7 +223,7 @@ test('a refused address fails, and correcting it sends the report and moves the 
 
 test('double tap on the last button sends one report', async () => {
   const key = randomUUID();
-  await api({ key, action: 'email', answers, email: 'tap@example.com' });
+  await api({ key, action: 'email', answers, email: 'tap@example.com', marketing: true });
   await Promise.all([1, 2, 3].map(() => api({ key, action: 'finish', zip: '10001', notes: '' })));
   await until(() => mails.length > 0);
   await sleep(300);
@@ -220,7 +234,7 @@ test('double tap on the last button sends one report', async () => {
 });
 
 test('unsubscribe works by link and one-click, and rejects unknown tokens', async () => {
-  await complete('bye@example.com', { marketing: true });
+  await complete('bye@example.com');
   await until(() => mails.length === 1);
   const token = mails[0].text.match(/unsubscribe\?t=([\w-]+)/)![1];
   assert.equal((await fetch(`${SITE}/unsubscribe?t=${token}`)).status, 200);
@@ -236,11 +250,11 @@ test('abuse controls', async () => {
   assert.equal((await api({ key: 'x', action: 'save' })).code, 400);
   assert.equal((await api({ key, action: 'save', answers: { text: 'x'.repeat(13_000) } })).code, 413);
   assert.equal((await api({ key, action: 'finish', zip: '10001' })).code, 409);
-  assert.equal((await api({ key, action: 'email', answers, email: 'bot@example.com', website: 'x' })).ok, true);
+  assert.equal((await api({ key, action: 'email', answers, email: 'bot@example.com', marketing: true, website: 'x' })).ok, true);
   assert.equal(await sub('bot@example.com'), null, 'the bot trap stores nothing');
-  assert.equal((await api({ key, action: 'email', answers, email: { $ne: 1 } })).code, 400);
+  assert.equal((await api({ key, action: 'email', answers, email: { $ne: 1 }, marketing: true })).code, 400);
   const codes: number[] = [];
-  for (let i = 0; i < 17; i++) codes.push((await api({ key: randomUUID(), action: 'email', answers, email: `m${i}@example.com` }, '9.9.9.9')).code);
+  for (let i = 0; i < 17; i++) codes.push((await api({ key: randomUUID(), action: 'email', answers, email: `m${i}@example.com`, marketing: true }, '9.9.9.9')).code);
   assert.deepEqual([codes.filter(c => c === 200).length, codes.at(-1)], [15, 429]);
   assert.equal((await fetch(`${SITE}/api/cron/finder`)).status, 401);
 });

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { MongoServerError, type ObjectId } from 'mongodb';
 import { after, NextResponse } from 'next/server';
 import { config } from '@/lib/finder/config';
-import { MARKETING_TEXT, REPORT_TEXT } from '@/lib/finder/copy';
+import { MARKETING_ERROR, MARKETING_TEXT, REPORT_TEXT } from '@/lib/finder/copy';
 import { store, type Consent, type Project } from '@/lib/finder/db';
 import { queueReport, runEmailJob } from '@/lib/finder/deliver';
 import { clean, isKey, parseAnswers, parseEmail, parseSource } from '@/lib/finder/input';
@@ -37,6 +37,8 @@ export async function POST(request: Request) {
     return fail('Invalid request.');
   }
   if (!body || typeof body !== 'object' || !isKey(body.key)) return fail('Invalid request.');
+  // Checked before the preview shortcut, so private previews enforce it too.
+  if (body.action === 'email' && body.marketing !== true) return fail(MARKETING_ERROR);
   if (config.demo) return ok({ status: 'demo' });
   // Hidden field that only bots fill in.
   if (body.website) return ok({ status: 'preparing' });
@@ -101,26 +103,24 @@ async function save(key: string, body: Body, v: Visitor) {
   return ok();
 }
 
-function consentsFor(key: string, marketing: boolean, v: Visitor): Consent[] {
-  const base = { at: new Date(), page: '/finder', projectId: key, ...v };
-  const report: Consent = { ...base, type: 'report', text: REPORT_TEXT };
-  return marketing ? [report, { ...base, type: 'marketing', text: MARKETING_TEXT }] : [report];
+function consentsFor(key: string, at: Date, v: Visitor): Consent[] {
+  const base = { at, page: '/finder', projectId: key, ...v };
+  return [{ ...base, type: 'report', text: REPORT_TEXT }, { ...base, type: 'marketing', text: MARKETING_TEXT }];
 }
 
-/** One subscriber per address. An unticked box never changes an existing subscription. */
-async function upsertSubscriber(email: string, key: string, marketing: boolean, v: Visitor): Promise<ObjectId> {
+/** One subscriber per address. Callers must have checked the consent box first. */
+async function upsertSubscriber(email: string, key: string, v: Visitor): Promise<ObjectId> {
   const { subscribers } = await store();
   const now = new Date();
   const write = () =>
     subscribers.findOneAndUpdate(
       { email },
       {
-        $push: { consents: { $each: consentsFor(key, marketing, v), $slice: -100 } },
-        $set: { updatedAt: now, ...(marketing ? { marketing: 'subscribed' as const } : {}) },
+        $push: { consents: { $each: consentsFor(key, now, v), $slice: -100 } },
+        $set: { updatedAt: now, marketing: 'subscribed' },
         $setOnInsert: {
           createdAt: now,
           token: randomBytes(24).toString('base64url'),
-          ...(marketing ? {} : { marketing: 'none' as const }),
         },
       },
       { upsert: true, returnDocument: 'after', projection: { _id: 1 } },
@@ -132,7 +132,7 @@ async function upsertSubscriber(email: string, key: string, marketing: boolean, 
   return doc!._id;
 }
 
-/** Removes marketing consent this questionnaire gave to an address the visitor then changed or unticked. */
+/** Removes marketing consent this questionnaire gave to an address the visitor then changed. */
 async function withdrawMarketing(id: ObjectId, key: string) {
   const { subscribers } = await store();
   const sub = await subscribers.findOne({ _id: id });
@@ -158,10 +158,9 @@ async function captureEmail(key: string, body: Body, v: Visitor) {
   const before = await projects.findOne({ _id: key }, { projection: { subscriberId: 1, completedAt: 1 } });
   if (before?.completedAt) return fail('This report was already requested.', 409);
 
-  const marketing = body.marketing === true;
-  const subscriberId = await upsertSubscriber(email, key, marketing, v);
-  // The visitor went back and changed the address or unticked the box.
-  if (before?.subscriberId && !(marketing && before.subscriberId.equals(subscriberId))) await withdrawMarketing(before.subscriberId, key);
+  const subscriberId = await upsertSubscriber(email, key, v);
+  // The visitor went back and changed the address.
+  if (before?.subscriberId && !before.subscriberId.equals(subscriberId)) await withdrawMarketing(before.subscriberId, key);
   const saved = await saveProject(key, body, 3, { status: 'email_captured', subscriberId, emailAt: new Date() });
   return saved ? ok() : fail('This report was already requested.', 409);
 }
@@ -217,8 +216,7 @@ async function correct(key: string, body: Body, v: Visitor) {
   const claimed = await projects.updateOne({ _id: key, corrections: { $lt: 3 } }, { $inc: { corrections: 1 } });
   if (!claimed.modifiedCount) return fail('The address can’t be changed again. Please start another project.', 429);
 
-  const marketing = old.consents.some(c => c.type === 'marketing' && c.projectId === key);
-  const subscriberId = await upsertSubscriber(email, key, marketing, v);
+  const subscriberId = await upsertSubscriber(email, key, v);
   await withdrawMarketing(old._id, key);
   await projects.updateOne({ _id: key }, { $set: { subscriberId } });
   await emails.updateMany({ projectId: key, status: 'queued' }, { $set: { status: 'cancelled' } });

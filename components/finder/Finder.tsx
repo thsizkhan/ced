@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { MARKETING_TEXT } from '@/lib/finder/copy';
+import { MARKETING_ERROR, MARKETING_TEXT } from '@/lib/finder/copy';
 import type { Answers } from '@/lib/finder/input';
 import { HAZARD, MORE, POPULAR, TIMELINES, detectServices, finderService, prefillAnswers, questionsFor } from '@/lib/finder/services';
 import { call, newKey, readLanding } from './api';
@@ -129,6 +129,7 @@ export default function Finder({ services: preset, from, cta }: Props) {
     if (step === 3) {
       if (!a.timeline) return setError('Choose a timeline.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('Enter a valid email address.');
+      if (!marketing) return setError(MARKETING_ERROR);
       setBusy(true);
       const res = await call({ ...base(), action: 'email', answers: a, email: email.trim(), marketing });
       setBusy(false);
@@ -258,7 +259,7 @@ export default function Finder({ services: preset, from, cta }: Props) {
             value={email} onChange={e => { setEmail(e.target.value); setError(''); }}
           />
           <label className="check">
-            <input type="checkbox" checked={marketing} onChange={e => setMarketing(e.target.checked)} /> <span>{MARKETING_TEXT}</span>
+            <input type="checkbox" required checked={marketing} onChange={e => { setMarketing(e.target.checked); setError(''); }} /> <span>{MARKETING_TEXT}</span>
           </label>
           <input
             type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website}
